@@ -37,24 +37,25 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await sleep(1500);
   const mode=await ev('__sj.state.mode'); ok('lose state reached with bad play', mode==='lost','mode='+mode);
   await shot('s3-lost');
-  ok('lose overlay shows Watch Ad button', await ev('[...document.querySelectorAll("#ovBtns button")].some(b=>/Watch Ad/.test(b.textContent))'));
-  // 3) watch ad -> +1 slot -> back to play
-  await ev('[...document.querySelectorAll("#ovBtns button")].find(b=>/Watch Ad/.test(b.textContent)).click()'); await sleep(500);
-  ok('ad overlay shown', await ev('__sj.state.mode')==='ad');
-  await sleep(3800);
-  ok('after ad: play mode and 4 slots', await ev('__sj.state.mode')==='play' && await ev('__sj.state.openSlots')===4, 'mode='+await ev('__sj.state.mode')+' slots='+await ev('__sj.state.openSlots'));
-  await shot('s4-after-ad');
+  ok('lose overlay offers a free Add a Slot button', await ev('[...document.querySelectorAll("#ovBtns button")].some(b=>/Add a Slot/.test(b.textContent))'));
+  ok('lose overlay has NO ad button (ads off in this release)', await ev('![...document.querySelectorAll("#ovBtns button")].some(b=>/Ad\\b|advert/i.test(b.textContent))'));
+  // 3) Add a Slot (free) -> +1 slot -> back to play, no ad overlay
+  await ev('[...document.querySelectorAll("#ovBtns button")].find(b=>/Add a Slot/.test(b.textContent)).click()'); await sleep(600);
+  ok('no ad overlay appears', await ev('__sj.state.mode')!=='ad');
+  ok('after Add a Slot: play mode and 4 slots', await ev('__sj.state.mode')==='play' && await ev('__sj.state.openSlots')===4, 'mode='+await ev('__sj.state.mode')+' slots='+await ev('__sj.state.openSlots'));
+  ok('the slot counts as one help (slots stat = 1)', await ev('__sj.state.stats.slots')===1);
+  await shot('s4-after-slot');
   // 4) restart
   await ev('document.getElementById("replay").click()'); await sleep(800);
   ok('restart resets (12 screws, 3 slots, play)', await ev('__sj.screws.filter(s=>!s.removed).length')===12 && await ev('__sj.state.openSlots')===3 && await ev('__sj.state.mode')==='play');
   // 5) tap blocked screw -> toast, no removal
   const blk=await ev(`(function(){const s=__sj.screws.find(s=>__sj.blockerOf(s)); return s?s.idx:-1;})()`);
   ok('level has a covered screw', blk>=0);
-  // 6) locked slot tap -> ad
+  // 6) "+ Slot" button -> free extra slot, no ad
   await ev('document.getElementById("addHole").click()'); await sleep(600);
-  ok('+1 Slot button starts ad', await ev('__sj.state.mode')==='ad'); await sleep(3800);
-  ok('+1 Slot granted', await ev('__sj.state.openSlots')===4);
-  // 6b) búa gỡ: tháo được cả ốc đang bị che; búa miễn phí 1 lần mỗi màn, lần sau phải xem quảng cáo
+  ok('+ Slot button does not start an ad', await ev('__sj.state.mode')==='play');
+  ok('+ Slot granted for free', await ev('__sj.state.openSlots')===4);
+  // 6b) búa gỡ: tháo được cả ốc đang bị che; búa miễn phí 1 lần mỗi màn, lần sau báo cách kiếm thêm (không quảng cáo)
   await ev('__sj.loadLevel(3)'); await sleep(900);
   const cov=await ev(`(function(){const s=__sj.screws.find(s=>__sj.blockerOf(s)); return s?s.idx:-1;})()`);
   await ev('__sj.armHammer()'); ok('hammer armed (free use)', await ev('__sj.state.hammerArmed')===true);
@@ -62,8 +63,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok('hammer removes a COVERED screw', await ev(`__sj.screws[${cov}].removed`)===true);
   ok('hammer disarmed and used up', await ev('__sj.state.hammerArmed')===false && await ev('__sj.state.hammers')===0);
   await ev('__sj.armHammer()'); await sleep(400);
-  ok('second hammer requires ad', await ev('__sj.state.mode')==='ad'); await sleep(3800);
-  ok('after ad hammer is armed', await ev('__sj.state.hammerArmed')===true && await ev('__sj.state.mode')==='play');
+  ok('second hammer does not start an ad', await ev('__sj.state.mode')==='play');
+  ok('second hammer stays unarmed when none are left', await ev('__sj.state.hammerArmed')===false);
+  ok('toast explains how to earn a hammer', /No hammers left.*3 levels.*Daily/.test(await ev('document.getElementById("toast").textContent')));
   // 7) next level progression & persistence
   await ev('__sj.loadLevel(4)'); await sleep(500);
   ok('level 5 loads', await ev('__sj.state.level')===4);

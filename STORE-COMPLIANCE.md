@@ -28,6 +28,7 @@ Hãy đọc hướng dẫn khai báo của Google dành cho AdMob ở thời đi
 - Kết quả thường là xếp hạng thấp nhất (Everyone / 4+ hoặc 9+ tùy nền tảng), nhưng đây do hệ thống tính.
 
 ## 4. Quảng cáo
+- **Bản phát hành hiện tại (01/12/2026): miễn phí, KHÔNG quảng cáo.** `ADS_ENABLED = false` trong `index.html`; Play Console chọn "Không chứa quảng cáo", Data safety dùng cột "Bản demo hiện tại". Các mục dưới chỉ áp dụng khi bật lại AdMob.
 - Play Console: bật "Ứng dụng này có chứa quảng cáo".
 - Game chỉ dùng **quảng cáo thưởng tự nguyện** (người chơi bấm mới xem). Không có quảng cáo chèn ngang, không chặn màn hình bất ngờ. Giữ nguyên nguyên tắc này để tránh vi phạm chính sách quảng cáo gây khó chịu.
 - Lớp quảng cáo trong `index.html` (`Ads.showRewarded`) đã sẵn sàng: tự dùng AdMob khi chạy trong app Capacitor có plugin `@capacitor-community/admob`, ngược lại dùng bản demo.

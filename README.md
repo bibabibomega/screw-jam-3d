@@ -1,4 +1,4 @@
-# Screw Jam 3D (web build)
+# Bolt Clack 3D (web build, formerly "Screw Jam 3D")
 
 Game xếp ốc vít 3D, chạy trên trình duyệt (điện thoại và máy tính). Giao diện tiếng Anh cho thị trường Mỹ.
 

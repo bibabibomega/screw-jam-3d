@@ -16,7 +16,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
   await send('Page.navigate',{url:'http://localhost:8123/index.html'}); await sleep(4000);
   ok('page loads online', (await ev('document.getElementById("level").textContent')).startsWith('LEVEL'));
-  const man=await ev('fetch(document.querySelector("link[rel=manifest]").href).then(r=>r.json()).then(j=>j.name+" / "+j.icons.length+" icons")'); ok('manifest valid', /Screw Jam/.test(man), man);
+  const man=await ev('fetch(document.querySelector("link[rel=manifest]").href).then(r=>r.json()).then(j=>j.name+" / "+j.icons.length+" icons")'); ok('manifest valid', /Bolt Clack/.test(man), man);
   console.log('debug reg:', await ev('navigator.serviceWorker.getRegistration().then(r=>r?JSON.stringify({a:!!r.active,i:!!r.installing,w:!!r.waiting}):"none")'));
   console.log('debug register:', await ev('navigator.serviceWorker.register("sw.js").then(r=>"registered").catch(e=>"ERR "+e.message)'));
   console.log('debug sw fetch:', await ev('fetch("sw.js").then(r=>r.status+" "+r.headers.get("content-type"))'));

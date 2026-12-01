@@ -3,3 +3,6 @@ www/
 *.log
 .DS_Store
 Thumbs.db
+*.jks
+*.keystore
+keystore.properties

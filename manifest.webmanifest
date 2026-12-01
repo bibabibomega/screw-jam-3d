@@ -1,6 +1,6 @@
 {
-  "name": "Screw Jam 3D: Nuts & Bolts",
-  "short_name": "Screw Jam 3D",
+  "name": "Bolt Clack 3D: Screw Puzzle",
+  "short_name": "Bolt Clack",
   "description": "Unscrew bolts, drop metal plates and solve satisfying 3D puzzles. Works offline.",
   "start_url": "./index.html",
   "scope": "./",

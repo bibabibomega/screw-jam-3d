@@ -1,6 +1,6 @@
 {
-  "appId": "com.example.screwjam3d",
-  "appName": "Screw Jam 3D",
+  "appId": "com.boltclack.screwpuzzle",
+  "appName": "Bolt Clack 3D",
   "webDir": "www",
   "server": { "androidScheme": "https" }
 }

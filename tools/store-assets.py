@@ -2,7 +2,7 @@
 from PIL import Image, ImageDraw, ImageFont
 import os
 D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','store-assets'); RAW=os.path.join(D,'raw')
-SCENES=[('1-tap','TAP & UNSCREW!',(255,168,1)),('2-match','MATCH COLORS TO CLEAR!',(56,103,214)),('3-jam',"DON'T GET JAMMED!",(235,59,90)),('4-endless','ENDLESS PUZZLES',(5,196,107))]
+SCENES=[("1-tap","TAP & UNSCREW!",(255,168,1)),("2-match","MATCH COLORS TO CLEAR!",(56,103,214)),("3-jam","DON'T GET JAMMED!",(235,59,90)),("4-daily","A NEW DAILY CHALLENGE",(122,76,214)),("5-win","EARN 3 STARS",(0,150,150)),("6-endless","ENDLESS PUZZLES, NO ADS",(5,196,107))]
 def font(sz):
     for f in ('C:/Windows/Fonts/ariblk.ttf','C:/Windows/Fonts/arialbd.ttf'):
         if os.path.exists(f): return ImageFont.truetype(f,sz)

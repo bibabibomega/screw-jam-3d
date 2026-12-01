@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#F4EFEA">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<meta name="apple-mobile-web-app-title" content="Screw Jam 3D">
+<meta name="apple-mobile-web-app-title" content="Bolt Clack 3D">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="Screw Jam 3D: unscrew bolts, drop metal plates and solve satisfying 3D logic puzzles. Relax and play offline.">
-<title>Screw Jam 3D: Nuts &amp; Bolts Puzzle</title>
+<meta name="description" content="Bolt Clack 3D: unscrew bolts, drop metal plates and solve satisfying 3D logic puzzles. Relax and play offline.">
+<title>Bolt Clack 3D: Screw Puzzle</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23F4EFEA'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23FFA801'/%3E%3Cpath d='M20 32h24M32 20v24' stroke='%232d3a36' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
   /* Font Fredoka (SIL Open Font License) đặt cùng thư mục: không gọi máy chủ Google, dùng được offline */
@@ -86,7 +86,7 @@
 <div id="bottom">
   <button class="btn amber" id="hintBtn">💡 Hint</button>
   <button class="btn hammer" id="hammerBtn">🔨 Hammer <span class="badge" id="hammerBadge">1</span></button>
-  <button class="btn" id="addHole">➕ Slot (Ad)</button>
+  <button class="btn" id="addHole">➕ Slot</button>
   <button class="btn grey" id="replay" aria-label="Restart level">↻</button>
 </div>
 <div id="overlay"><div id="card"><h2 id="ovTitle"></h2><p id="ovText"></p><div id="ovExtra"></div><div id="ovBtns"></div></div></div>
@@ -501,7 +501,8 @@ hintRing.renderOrder = 20; hintRing.visible = false; scene.add(hintRing);
    4. TRẠNG THÁI TRÒ CHƠI
    ===================================================================== */
 const MAX_SLOTS = 5, G_PEND = 20, G_FALL = 26;
-const state = {kind:'level', dailyDate:'', stats:{hints:0, hammers:0, ads:0}, started:false, menuOpen:false, hammers:1, hammerArmed:false, mode:'play', level:0, loadId:0, openSlots:3, boxIdx:0, delivered:0, t:0, idle:0, L:null};
+const ADS_ENABLED = false;   // ban phat hanh mien phi: khong quang cao. Bat lai (true) khi gan AdMob that, nho doi STORE-LISTING va Data safety
+const state = {kind:'level', dailyDate:'', stats:{hints:0, hammers:0, ads:0, slots:0}, started:false, menuOpen:false, hammers:1, hammerArmed:false, mode:'play', level:0, loadId:0, openSlots:3, boxIdx:0, delivered:0, t:0, idle:0, L:null};
 let world = null, plates = [], screws = [], boxes = [], slots = [], confetti = [], hintTarget = null, prefetched = null;
 const QS = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -521,7 +522,7 @@ const TUTORIAL = {
 
 /* ---------- dựng màn chơi ---------- */
 function loadLevel(i, daily, silent){
-  state.loadId++; state.level = i; state.kind = daily ? 'daily' : 'level'; state.dailyDate = daily || ''; state.stats = {hints:0, hammers:0, ads:0}; state.mode = 'play'; state.hammers = 1; state.hammerArmed = false; state.openSlots = 3; state.boxIdx = 0; state.delivered = 0; state.idle = 0;
+  state.loadId++; state.level = i; state.kind = daily ? 'daily' : 'level'; state.dailyDate = daily || ''; state.stats = {hints:0, hammers:0, ads:0, slots:0}; state.mode = 'play'; state.hammers = 1; state.hammerArmed = false; state.openSlots = 3; state.boxIdx = 0; state.delivered = 0; state.idle = 0;
   if (world) { scene.remove(world); world.traverse(o => { if (o.geometry && o.userData.own) o.geometry.dispose(); }); confetti.forEach(c => c.m.material.dispose()); }
   world = new THREE.Group(); scene.add(world);
   plates = []; screws = []; boxes = []; slots = []; confetti = []; setHint(null);
@@ -717,8 +718,8 @@ canvas.addEventListener('pointerdown', e => {
     pullScrew(o.userData.screw); return;
   }
   if (blocked) { blocked.shake = .3; sfx.buzz(); haptic(25); toast('That screw is covered by a plate'); return; }
-  const lh = raycaster.intersectObjects(slots.filter(s => !s.open).map(s => s.lock), true);   // chạm lỗ bị khóa -> mở bằng Ad
-  if (lh.length && state.openSlots < MAX_SLOTS) watchAd(addHole);
+  const lh = raycaster.intersectObjects(slots.filter(s => !s.open).map(s => s.lock), true);   // chạm lỗ bị khóa -> mở thêm lỗ
+  if (lh.length && state.openSlots < MAX_SLOTS) getSlot();
 });
 
 function detachScrew(s){                 // ốc rời khỏi mọi thanh nó đang giữ -> cập nhật trạng thái các thanh đó
@@ -819,7 +820,8 @@ function armHammer(){
   const arm = () => { state.hammerArmed = true; state.stats.hammers++; updateHud(); if (!Guide.tip('hammer')) toast('Hammer ready: tap ANY screw, even covered ones', 3500); };
   if (state.hammers > 0) { state.hammers--; arm(); }                                   // 1 bua mien phi moi man
   else if (Save.d.bonusHammers > 0) { Save.d.bonusHammers--; Save.save(); arm(); }     // bua thuong tu chuoi thang / thu thach ngay
-  else watchAd(() => { state.stats.ads++; arm(); });                                   // het bua: xem quang cao
+  else if (ADS_ENABLED) watchAd(() => { state.stats.ads++; arm(); });                 // het bua: xem quang cao
+  else toast('No hammers left. Win 3 levels in a row or finish the Daily to earn one!', 3500);
 }
 function showHint(){
   if (state.mode !== 'play') return;
@@ -842,7 +844,7 @@ function evaluate(){
   setTimeout(() => { if (token === state.loadId && state.mode === 'play' && isStuck()) onLose(); }, 700);
 }
 /* Sao: 3 = khong dung tro giup nao (Hint, Hammer), 2 = mot tro giup, 1 = nhieu tro giup hoac co xem quang cao */
-function starsFor(){ const s = state.stats, helps = s.hints + s.hammers + s.ads; return (s.ads > 0 || helps >= 2) ? 1 : (helps === 1 ? 2 : 3); }
+function starsFor(){ const s = state.stats, helps = s.hints + s.hammers + s.ads + s.slots; return (s.ads > 0 || helps >= 2) ? 1 : (helps === 1 ? 2 : 3); }
 function restartCurrent(){ if (state.kind === 'daily') loadLevel(0, state.dailyDate); else loadLevel(state.level); }
 function onWin(){
   if (state.mode !== 'play') return;
@@ -880,7 +882,7 @@ function onWin(){
 function onLose(){
   state.mode = 'lost'; setHint(null); state.hammerArmed = false; sfx.buzz();
   const sv = Save.d, atRisk = state.kind === 'level' && state.level === sv.frontier && sv.streak > 0, btns = [];
-  if (state.openSlots < MAX_SLOTS) btns.push(['▶ Watch Ad: +1 Slot', 'btn', () => watchAd(addHole)]);
+  if (state.openSlots < MAX_SLOTS) btns.push([ADS_ENABLED ? '▶ Watch Ad: +1 Slot' : '➕ Add a Slot', 'btn', getSlot]);
   btns.push(['Try Again', 'btn red', () => { if (atRisk) resetStreak(); restartCurrent(); }]);
   btns.push(['Menu', 'btn grey', () => { if (atRisk) resetStreak(); hideOverlay(); openMenu(); }]);
   showOverlay('Out of space!', 'All slots are full and no screw matches the box.' + (atRisk ? ' Your 🔥 ' + sv.streak + ' streak is at risk. Keep it alive with an extra slot!' : ''), btns);
@@ -888,7 +890,7 @@ function onLose(){
 }
 function addHole(){
   if (state.openSlots >= MAX_SLOTS) return;
-  state.stats.ads++;
+  if (ADS_ENABLED) state.stats.ads++; else state.stats.slots++;   // moi lan them lo = 1 tro giup (tinh sao)
   state.openSlots++; refreshSlots(); updateHud(); toast('+1 slot unlocked!');
 }
 /* ---------- QUẢNG CÁO THƯỞNG ----------
@@ -919,6 +921,7 @@ const Ads = {
     tick();
   }
 };
+function getSlot(){ if (ADS_ENABLED) { watchAd(addHole); return; } if (state.openSlots >= MAX_SLOTS) return; hideOverlay(); state.mode = 'play'; addHole(); updateHud(); evaluate(); }
 function watchAd(reward){
   if (state.mode === 'ad') return;
   const token = state.loadId, back = () => { if (token === state.loadId) { hideOverlay(); state.mode = 'play'; updateHud(); evaluate(); } };
@@ -944,9 +947,9 @@ function updateHud(){
   $('hintBtn').disabled = !play;
   $('hammerBtn').disabled = !play;
   $('hammerBtn').classList.toggle('armed', state.hammerArmed);
-  const hm = state.hammers + Save.d.bonusHammers; $('hammerBadge').textContent = hm > 0 ? String(hm) : 'Ad';
+  const hm = state.hammers + Save.d.bonusHammers; $('hammerBadge').textContent = hm > 0 ? String(hm) : (ADS_ENABLED ? 'Ad' : '0');
 }
-$('addHole').onclick = () => { if (state.mode === 'play' && state.openSlots < MAX_SLOTS) watchAd(addHole); };
+$('addHole').onclick = () => { if (state.mode === 'play' && state.openSlots < MAX_SLOTS) getSlot(); };
 $('hintBtn').onclick = showHint;
 $('hammerBtn').onclick = armHammer;
 $('replay').onclick = () => {      // choi lai: neu da thao oc o man moi dang choi thi chuoi thang bi ngat
@@ -968,9 +971,9 @@ const GUIDE = [
   {id:'plates', group:'Basics', icon:'⬇️', title:'Falling plates', text:'Take a plate\'s last screw and it falls. With one screw left it swings and can cover other screws.'},
   {id:'colors', group:'Basics', icon:'🎨', title:'Colors and shapes', text:'Every color has its own shape too (+ − ▲ ● ◆), so you never need to rely on color alone.'},
   {id:'hint', group:'Tools', icon:'💡', title:'Hint', text:'Shows a safe screw to tap next. Counts as one help.'},
-  {id:'hammer', group:'Tools', icon:'🔨', title:'Hammer', text:'Smash ANY screw, even a covered one. One free hammer per level, then watch an ad. Counts as one help.'},
-  {id:'slot', group:'Tools', icon:'➕', title:'Extra slot', text:'Watch an ad to unlock one more waiting slot (up to 5). Counts as a help.'},
-  {id:'stars', group:'Progress', icon:'⭐', title:'Stars', text:'3 stars = no help used, 2 = one help, 1 = more helps or an ad. Open Levels to replay any level and earn more stars.'},
+  {id:'hammer', group:'Tools', icon:'🔨', title:'Hammer', text:ADS_ENABLED ? 'Smash ANY screw, even a covered one. One free hammer per level, then watch an ad. Counts as one help.' : 'Smash ANY screw, even a covered one. One free hammer per level, plus bonus hammers from win streaks and the Daily. Counts as one help.'},
+  {id:'slot', group:'Tools', icon:'➕', title:'Extra slot', text:ADS_ENABLED ? 'Watch an ad to unlock one more waiting slot (up to 5). Counts as a help.' : 'Tap ➕ Slot to unlock one more waiting slot (up to 5). Each one counts as a help.'},
+  {id:'stars', group:'Progress', icon:'⭐', title:'Stars', text:'3 stars = no help used, 2 = one help, 1 = more helps' + (ADS_ENABLED ? ' or an ad' : '') + '. Open Levels to replay any level and earn more stars.'},
   {id:'streak', group:'Progress', icon:'🔥', title:'Win streak', text:'Win new levels in a row. Every 3 wins gives +1 Hammer. A loss, or restarting after you\'ve started, breaks the streak. Replaying old levels doesn\'t count.'},
   {id:'daily', group:'Progress', icon:'📅', title:'Daily Challenge', text:'A new hard puzzle every day. Win it for +1 Hammer and to grow your daily streak (play on consecutive days).'}
 ];
@@ -998,7 +1001,7 @@ function openMenu(){
   const fresh = Guide.unseen(), dot = fresh.length ? '<span class="dot"></span>' : '';
   const note = (sv.guideSeen !== null && fresh.length) ? '<div class="note">🆕 <b>New:</b> ' + fresh.map(g => g.icon + ' ' + g.title).join(', ') + '<button id="mSee" class="btn amber" style="margin-top:8px;padding:8px">See what\'s new</button></div>' : '';
   setScreen(
-    '<img class="logo" src="icons/icon-192.png" alt=""><h1>Screw Jam 3D</h1><div class="tag">Nuts &amp; Bolts</div>' + note +
+    '<img class="logo" src="icons/icon-192.png" alt=""><h1>Bolt Clack 3D</h1><div class="tag">Screw Puzzle</div>' + note +
     '<div class="chips"><span class="chip">🔥 Streak ' + sv.streak + '</span><span class="chip">⭐ ' + totalStars() + '</span>' + (sv.dailyStreak ? '<span class="chip">📅 ' + sv.dailyStreak + '-day</span>' : '') + '</div>' +
     (state.started ? '<button id="mResume" class="btn grey">↩ Resume</button>' : '') +
     '<button id="mPlay" class="btn big">▶ Play · Level ' + (sv.frontier + 1) + '</button>' +
@@ -1101,7 +1104,7 @@ requestAnimationFrame(frame);
 if (direct) state.started = true; else openMenu();
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol) && !QS.has('auto') && !QS.has('debug')) navigator.serviceWorker.register('sw.js').catch(() => {});   // cài lên màn hình chính + chơi offline
 if (QS.has('auto')) runAuto();
-if (QS.has('auto') || QS.has('debug')) window.__sj = {Save, Guide, GUIDE, openMenu, openLevels, openGuide, startLevel, startDaily, todayStr, starsFor, makeDaily, resetStreak, restartCurrent, state, loadLevel, makeLevel, solvePath, pullScrew, showHint, watchAd, addHole, blockerOf, armHammer, clickScrew, get hintVisible(){ return hintRing.visible; }, get info(){ return renderer.info.memory; }, get slots(){ return slots; }, get boxes(){ return boxes; }, get screws(){ return screws; }, get plates(){ return plates; }};
+if (QS.has('auto') || QS.has('debug')) window.__sj = {Save, Guide, GUIDE, openMenu, openLevels, openGuide, startLevel, startDaily, todayStr, starsFor, makeDaily, resetStreak, restartCurrent, state, loadLevel, makeLevel, solvePath, pullScrew, showHint, watchAd, addHole, getSlot, blockerOf, armHammer, clickScrew, get hintVisible(){ return hintRing.visible; }, get info(){ return renderer.info.memory; }, get slots(){ return slots; }, get boxes(){ return boxes; }, get screws(){ return screws; }, get plates(){ return plates; }};
 
 })();
 </script>
